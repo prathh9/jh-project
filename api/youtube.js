@@ -1,24 +1,25 @@
+const PLAYLIST_ID = 'PLPkGm97cdEBiBxVLrVa4RSJjTbLDvgQPB'
+
 export default async function handler(req, res) {
-    const PLAYLIST_ID = 'PLPkGm97cdEBiBxVLrVa4RSJjTbLDvgQPB';
-    
-    const API_KEY = process.env.YOUTUBE_API_KEY; 
-  
-    if (!API_KEY) {
-      return res.status(500).json({ error: 'API key is missing' });
-    }
-  
-    try {
-      const response = await fetch(
-        `https://www.googleapis.com/youtube/v3/playlistItems?part=snippet&maxResults=10&playlistId=${PLAYLIST_ID}&key=${API_KEY}`
-      );
-      const data = await response.json();
-  
-      // Cache the results for 1 hour (3600 seconds)
-      res.setHeader('Cache-Control', 's-maxage=3600, stale-while-revalidate');
-      res.status(200).json(data);
-      
-    } catch (error) {
-      console.error("Server Error:", error);
-      res.status(500).json({ error: 'Failed to fetch YouTube data' });
-    }
+  const key = process.env.YOUTUBE_API_KEY
+  if (!key) {
+    return res.status(503).json({ error: 'YOUTUBE_API_KEY is not set' })
   }
+
+  try {
+    const url =
+      'https://www.googleapis.com/youtube/v3/playlistItems' +
+      `?part=snippet&maxResults=25&playlistId=${PLAYLIST_ID}&key=${key}`
+    const response = await fetch(url)
+    if (!response.ok) {
+      return res.status(502).json({ error: `YouTube answered ${response.status}` })
+    }
+    const data = await response.json()
+    // Cache at Vercel's edge for an hour.
+    res.setHeader('Cache-Control', 's-maxage=3600, stale-while-revalidate')
+    return res.status(200).json(data)
+  } catch (err) {
+    console.error(err)
+    return res.status(500).json({ error: 'Could not reach YouTube' })
+  }
+}
