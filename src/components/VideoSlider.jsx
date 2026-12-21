@@ -26,6 +26,18 @@ async function fetchPlaylist() {
   }
 }
 
+// YouTube thumbnail sizes, sharpest first. Not every video has the 1280x720
+// "maxres" one. When it's missing YouTube sends a tiny 120x90 grey placeholder
+// (or an error), so in either case we step down to the next size.
+const THUMBNAIL_SIZES = ['maxresdefault', 'sddefault', 'hqdefault']
+
+function showSmallerThumbnail(e) {
+  const img = e.currentTarget
+  const current = THUMBNAIL_SIZES.find((size) => img.src.includes(`/${size}.jpg`))
+  const next = THUMBNAIL_SIZES[THUMBNAIL_SIZES.indexOf(current) + 1]
+  if (next) img.src = img.src.replace(`/${current}.jpg`, `/${next}.jpg`)
+}
+
 function VideoCard({ video, playing, onPlay }) {
   return (
     <li className="video-card">
@@ -40,11 +52,15 @@ function VideoCard({ video, playing, onPlay }) {
         ) : (
           <button type="button" className="video-card__play" onClick={onPlay}>
             <img
-              src={`https://i.ytimg.com/vi/${video.id}/hqdefault.jpg`}
+              src={`https://i.ytimg.com/vi/${video.id}/maxresdefault.jpg`}
               alt=""
               loading="lazy"
-              width="480"
-              height="360"
+              width="1280"
+              height="720"
+              onError={showSmallerThumbnail}
+              onLoad={(e) => {
+                if (e.currentTarget.naturalWidth <= 120) showSmallerThumbnail(e)
+              }}
             />
             <span className="video-card__icon" aria-hidden="true">
               <svg viewBox="0 0 16 16">
